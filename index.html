@@ -1,0 +1,1093 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NeoImage - Advanced Image Editor</title>
+    <style>
+        :root {
+            --bg-primary: #ffffff;
+            --bg-secondary: #f5f5f7;
+            --text-primary: #1d1d1f;
+            --text-secondary: #86868b;
+            --accent-color: #0071e3;
+            --border-color: #d2d2d7;
+            --shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            --toolbar-height: 56px;
+            --sidebar-width: 280px;
+        }
+
+        .dark-mode {
+            --bg-primary: #1d1d1f;
+            --bg-secondary: #2c2c2e;
+            --text-primary: #f5f5f7;
+            --text-secondary: #a1a1a6;
+            --accent-color: #2997ff;
+            --border-color: #424245;
+            --shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        body {
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        header {
+            height: var(--toolbar-height);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 16px;
+            border-bottom: 1px solid var(--border-color);
+            background-color: var(--bg-primary);
+            z-index: 10;
+        }
+
+        .logo {
+            font-weight: 600;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .logo svg {
+            width: 24px;
+            height: 24px;
+        }
+
+        .toolbar {
+            display: flex;
+            gap: 16px;
+        }
+
+        .toolbar-group {
+            display: flex;
+            gap: 8px;
+        }
+
+        button {
+            background: none;
+            border: none;
+            color: var(--text-primary);
+            padding: 8px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 14px;
+        }
+
+        button:hover {
+            background-color: var(--bg-secondary);
+        }
+
+        button.primary {
+            background-color: var(--accent-color);
+            color: white;
+        }
+
+        button.primary:hover {
+            opacity: 0.9;
+        }
+
+        button svg {
+            width: 16px;
+            height: 16px;
+        }
+
+        .main-content {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .sidebar {
+            width: var(--sidebar-width);
+            border-right: 1px solid var(--border-color);
+            background-color: var(--bg-primary);
+            padding: 16px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .sidebar-section {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .sidebar-title {
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .slider-control {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .slider-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 4px;
+            border-radius: 2px;
+            background: var(--bg-secondary);
+            outline: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: var(--accent-color);
+            cursor: pointer;
+        }
+
+        .checkbox-control {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+        }
+
+        input[type="checkbox"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            cursor: pointer;
+            position: relative;
+        }
+
+        input[type="checkbox"]:checked {
+            background-color: var(--accent-color);
+            border-color: var(--accent-color);
+        }
+
+        input[type="checkbox"]:checked::after {
+            content: "✓";
+            position: absolute;
+            color: white;
+            font-size: 12px;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        .editor-container {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-color: var(--bg-secondary);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .canvas-container {
+            position: relative;
+            box-shadow: var(--shadow);
+        }
+
+        #editorCanvas {
+            max-width: 100%;
+            max-height: calc(100vh - var(--toolbar-height));
+            display: block;
+        }
+
+        .zoom-controls {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            background-color: var(--bg-primary);
+            border-radius: 8px;
+            padding: 8px;
+            box-shadow: var(--shadow);
+        }
+
+        .zoom-value {
+            position: absolute;
+            bottom: 80px;
+            right: 20px;
+            background-color: var(--bg-primary);
+            border-radius: 8px;
+            padding: 6px 12px;
+            font-size: 13px;
+            box-shadow: var(--shadow);
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .preset-filters {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+
+        .preset-filter {
+            aspect-ratio: 1;
+            border-radius: 4px;
+            cursor: pointer;
+            background-size: cover;
+            border: 2px solid transparent;
+        }
+
+        .preset-filter:hover {
+            border-color: var(--accent-color);
+        }
+
+        .preset-filter.active {
+            border-color: var(--accent-color);
+        }
+
+        .tabs {
+            display: flex;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .tab {
+            padding: 8px 16px;
+            font-size: 14px;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+        }
+
+        .tab.active {
+            border-bottom: 2px solid var(--accent-color);
+            color: var(--accent-color);
+        }
+
+        .tab-content {
+            display: none;
+            padding-top: 16px;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .color-picker {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .color-preview {
+            width: 24px;
+            height: 24px;
+            border-radius: 4px;
+            border: 1px solid var(--border-color);
+            cursor: pointer;
+        }
+
+        .dropdown {
+            position: relative;
+            display: inline-block;
+        }
+
+        .dropdown-content {
+            display: none;
+            position: absolute;
+            background-color: var(--bg-primary);
+            min-width: 160px;
+            box-shadow: var(--shadow);
+            border-radius: 8px;
+            z-index: 1;
+            padding: 8px 0;
+            right: 0;
+        }
+
+        .dropdown:hover .dropdown-content {
+            display: block;
+        }
+
+        .dropdown-item {
+            padding: 8px 16px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .dropdown-item:hover {
+            background-color: var(--bg-secondary);
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                position: absolute;
+                top: var(--toolbar-height);
+                bottom: 0;
+                right: 0;
+                width: 280px;
+                transform: translateX(100%);
+                transition: transform 0.3s;
+                z-index: 20;
+                box-shadow: -4px 0 12px rgba(0, 0, 0, 0.1);
+            }
+
+            .sidebar.open {
+                transform: translateX(0);
+            }
+
+            .sidebar-toggle {
+                display: block !important;
+            }
+        }
+
+        .sidebar-toggle {
+            display: none;
+        }
+
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 15;
+            display: none;
+        }
+
+        .sidebar.open + .overlay {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="logo">
+            <svg viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-5-9h10v2H7z"/>
+            </svg>
+            <span>NeoImage</span>
+        </div>
+
+        <div class="toolbar">
+            <div class="toolbar-group">
+                <button id="openFile">
+                    <svg viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/>
+                    </svg>
+                    Open
+                </button>
+                <button id="saveFile">
+                    <svg viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zm-5 16c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zm3-10H5V5h10v4z"/>
+                    </svg>
+                    Save
+                </button>
+            </div>
+
+            <div class="toolbar-group">
+                <button id="undoBtn" disabled>
+                    <svg viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z"/>
+                    </svg>
+                </button>
+                <button id="redoBtn" disabled>
+                    <svg viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M18.4 10.6C16.55 8.99 14.15 8 11.5 8c-4.65 0-8.58 3.03-9.96 7.22L3.9 16c1.05-3.19 4.05-5.5 7.6-5.5 1.95 0 3.73.72 5.12 1.88L13 16h9V7l-3.6 3.6z"/>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="toolbar-group">
+                <button class="sidebar-toggle" id="toggleSidebar">
+                    <svg viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/>
+                    </svg>
+                </button>
+                <div class="dropdown">
+                    <button>
+                        <svg viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/>
+                        </svg>
+                    </button>
+                    <div class="dropdown-content">
+                        <div class="dropdown-item" id="toggleTheme">Toggle Theme</div>
+                        <div class="dropdown-item" id="resetImage">Reset Image</div>
+                        <div class="dropdown-item" id="aboutBtn">About</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="main-content">
+        <div class="sidebar" id="sidebar">
+            <div class="tabs">
+                <div class="tab active" data-tab="adjust">Adjust</div>
+                <div class="tab" data-tab="filters">Filters</div>
+                <div class="tab" data-tab="effects">Effects</div>
+            </div>
+
+            <div class="tab-content active" data-tab="adjust">
+                <div class="sidebar-section">
+                    <div class="slider-control">
+                        <div class="slider-label">
+                            <span>Brightness</span>
+                            <span id="brightnessValue">100%</span>
+                        </div>
+                        <input type="range" id="brightness" min="0" max="200" value="100">
+                    </div>
+
+                    <div class="slider-control">
+                        <div class="slider-label">
+                            <span>Contrast</span>
+                            <span id="contrastValue">100%</span>
+                        </div>
+                        <input type="range" id="contrast" min="0" max="200" value="100">
+                    </div>
+
+                    <div class="slider-control">
+                        <div class="slider-label">
+                            <span>Saturation</span>
+                            <span id="saturationValue">100%</span>
+                        </div>
+                        <input type="range" id="saturation" min="0" max="200" value="100">
+                    </div>
+
+                    <div class="slider-control">
+                        <div class="slider-label">
+                            <span>Temperature</span>
+                            <span id="temperatureValue">0</span>
+                        </div>
+                        <input type="range" id="temperature" min="-100" max="100" value="0">
+                    </div>
+                </div>
+
+                <div class="sidebar-section">
+                    <div class="checkbox-control">
+                        <input type="checkbox" id="grayscale">
+                        <label for="grayscale">Grayscale</label>
+                    </div>
+
+                    <div class="checkbox-control">
+                        <input type="checkbox" id="invert">
+                        <label for="invert">Invert Colors</label>
+                    </div>
+
+                    <div class="checkbox-control">
+                        <input type="checkbox" id="sepia">
+                        <label for="sepia">Sepia</label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tab-content" data-tab="filters">
+                <div class="sidebar-section">
+                    <div class="preset-filters" id="presetFilters">
+                        <div class="preset-filter" data-filter="none" style="background-color: var(--bg-secondary);"></div>
+                        <div class="preset-filter" data-filter="clarendon"></div>
+                        <div class="preset-filter" data-filter="gingham"></div>
+                        <div class="preset-filter" data-filter="moon"></div>
+                        <div class="preset-filter" data-filter="lark"></div>
+                        <div class="preset-filter" data-filter="reyes"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tab-content" data-tab="effects">
+                <div class="sidebar-section">
+                    <div class="slider-control">
+                        <div class="slider-label">
+                            <span>Blur</span>
+                            <span id="blurValue">0px</span>
+                        </div>
+                        <input type="range" id="blur" min="0" max="10" value="0">
+                    </div>
+
+                    <div class="slider-control">
+                        <div class="slider-label">
+                            <span>Vignette</span>
+                            <span id="vignetteValue">0%</span>
+                        </div>
+                        <input type="range" id="vignette" min="0" max="100" value="0">
+                    </div>
+
+                    <div class="color-picker">
+                        <div class="color-preview" id="vignetteColorPreview" style="background-color: #000000;"></div>
+                        <span>Vignette Color</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="editor-container">
+            <div class="canvas-container">
+                <canvas id="editorCanvas"></canvas>
+            </div>
+
+            <div class="zoom-value" id="zoomValue">100%</div>
+            <div class="zoom-controls">
+                <button id="zoomIn">
+                    <svg viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/>
+                    </svg>
+                </button>
+                <button id="zoomOut">
+                    <svg viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M19 13H5v-2h14v2z"/>
+                    </svg>
+                </button>
+                <button id="zoomReset">
+                    <svg viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="overlay" id="overlay"></div>
+
+    <input type="file" id="fileInput" class="file-input" accept="image/*">
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // DOM Elements
+            const canvas = document.getElementById('editorCanvas');
+            const ctx = canvas.getContext('2d');
+            const fileInput = document.getElementById('fileInput');
+            const openFileBtn = document.getElementById('openFile');
+            const saveFileBtn = document.getElementById('saveFile');
+            const toggleThemeBtn = document.getElementById('toggleTheme');
+            const resetImageBtn = document.getElementById('resetImage');
+            const toggleSidebarBtn = document.getElementById('toggleSidebar');
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('overlay');
+            const tabs = document.querySelectorAll('.tab');
+            const tabContents = document.querySelectorAll('.tab-content');
+
+            // Sliders
+            const brightnessSlider = document.getElementById('brightness');
+            const contrastSlider = document.getElementById('contrast');
+            const saturationSlider = document.getElementById('saturation');
+            const temperatureSlider = document.getElementById('temperature');
+            const blurSlider = document.getElementById('blur');
+            const vignetteSlider = document.getElementById('vignette');
+
+            // Checkboxes
+            const grayscaleCheckbox = document.getElementById('grayscale');
+            const invertCheckbox = document.getElementById('invert');
+            const sepiaCheckbox = document.getElementById('sepia');
+
+            // Values displays
+            const brightnessValue = document.getElementById('brightnessValue');
+            const contrastValue = document.getElementById('contrastValue');
+            const saturationValue = document.getElementById('saturationValue');
+            const temperatureValue = document.getElementById('temperatureValue');
+            const blurValue = document.getElementById('blurValue');
+            const vignetteValue = document.getElementById('vignetteValue');
+            const zoomValue = document.getElementById('zoomValue');
+
+            // Zoom controls
+            const zoomInBtn = document.getElementById('zoomIn');
+            const zoomOutBtn = document.getElementById('zoomOut');
+            const zoomResetBtn = document.getElementById('zoomReset');
+
+            // Preset filters
+            const presetFilters = document.querySelectorAll('.preset-filter');
+
+            // State
+            let originalImage = null;
+            let currentImage = null;
+            let zoomLevel = 1;
+            let history = [];
+            let historyIndex = -1;
+
+            // Initialize
+            initEventListeners();
+            updatePresetFilters();
+
+            function initEventListeners() {
+                // File operations
+                openFileBtn.addEventListener('click', () => fileInput.click());
+                fileInput.addEventListener('change', handleFileSelect);
+                saveFileBtn.addEventListener('click', saveImage);
+
+                // Theme toggle
+                toggleThemeBtn.addEventListener('click', toggleTheme);
+
+                // Image reset
+                resetImageBtn.addEventListener('click', resetImage);
+
+                // Sidebar toggle for mobile
+                toggleSidebarBtn.addEventListener('click', toggleSidebar);
+                overlay.addEventListener('click', toggleSidebar);
+
+                // Tab switching
+                tabs.forEach(tab => {
+                    tab.addEventListener('click', () => {
+                        tabs.forEach(t => t.classList.remove('active'));
+                        tabContents.forEach(c => c.classList.remove('active'));
+
+                        tab.classList.add('active');
+                        document.querySelector(`.tab-content[data-tab="${tab.dataset.tab}"]`).classList.add('active');
+                    });
+                });
+
+                // Slider events
+                brightnessSlider.addEventListener('input', updateImage);
+                contrastSlider.addEventListener('input', updateImage);
+                saturationSlider.addEventListener('input', updateImage);
+                temperatureSlider.addEventListener('input', updateImage);
+                blurSlider.addEventListener('input', updateImage);
+                vignetteSlider.addEventListener('input', updateImage);
+
+                // Checkbox events
+                grayscaleCheckbox.addEventListener('change', updateImage);
+                invertCheckbox.addEventListener('change', updateImage);
+                sepiaCheckbox.addEventListener('change', updateImage);
+
+                // Zoom controls
+                zoomInBtn.addEventListener('click', () => adjustZoom(0.1));
+                zoomOutBtn.addEventListener('click', () => adjustZoom(-0.1));
+                zoomResetBtn.addEventListener('click', resetZoom);
+
+                // Preset filters
+                presetFilters.forEach(filter => {
+                    filter.addEventListener('click', applyPresetFilter);
+                });
+
+                // Window resize
+                window.addEventListener('resize', debounce(() => {
+                    if (currentImage) {
+                        resizeCanvas();
+                        drawImage();
+                    }
+                }, 100));
+            }
+
+            function handleFileSelect(e) {
+                const file = e.target.files[0];
+                if (!file) return;
+
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    const img = new Image();
+                    img.onload = function() {
+                        originalImage = img;
+                        currentImage = img;
+                        resizeCanvas();
+                        drawImage();
+                        saveHistory();
+                    };
+                    img.src = event.target.result;
+                };
+                reader.readAsDataURL(file);
+            }
+
+            function resizeCanvas() {
+                const container = canvas.parentElement;
+                const maxWidth = container.clientWidth * 0.9;
+                const maxHeight = (window.innerHeight - document.querySelector('header').clientHeight) * 0.9;
+
+                let width = currentImage.width;
+                let height = currentImage.height;
+
+                if (width > maxWidth) {
+                    const ratio = maxWidth / width;
+                    width = maxWidth;
+                    height = height * ratio;
+                }
+
+                if (height > maxHeight) {
+                    const ratio = maxHeight / height;
+                    height = maxHeight;
+                    width = width * ratio;
+                }
+
+                canvas.width = width;
+                canvas.height = height;
+            }
+
+            function drawImage() {
+                if (!currentImage) return;
+
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                // Apply zoom transformation
+                ctx.save();
+                const centerX = canvas.width / 2;
+                const centerY = canvas.height / 2;
+
+                ctx.translate(centerX, centerY);
+                ctx.scale(zoomLevel, zoomLevel);
+                ctx.translate(-centerX, -centerY);
+
+                // Draw the image
+                ctx.drawImage(currentImage, 0, 0, canvas.width, canvas.height);
+
+                // Apply vignette if needed
+                const vignetteAmount = vignetteSlider.value;
+                if (vignetteAmount > 0) {
+                    applyVignette();
+                }
+
+                ctx.restore();
+            }
+
+            function applyVignette() {
+                const amount = vignetteSlider.value / 100;
+                const gradient = ctx.createRadialGradient(
+                    canvas.width / 2, canvas.height / 2, 0,
+                    canvas.width / 2, canvas.height / 2, Math.max(canvas.width, canvas.height) / 2
+                );
+
+                gradient.addColorStop(0, 'transparent');
+                gradient.addColorStop(1, `rgba(0, 0, 0, ${amount})`);
+
+                ctx.fillStyle = gradient;
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+            }
+
+            function updateImage() {
+                if (!originalImage) return;
+
+                // Update value displays
+                brightnessValue.textContent = `${brightnessSlider.value}%`;
+                contrastValue.textContent = `${contrastSlider.value}%`;
+                saturationValue.textContent = `${saturationSlider.value}%`;
+                temperatureValue.textContent = temperatureSlider.value;
+                blurValue.textContent = `${blurSlider.value}px`;
+                vignetteValue.textContent = `${vignetteSlider.value}%`;
+
+                // Create a temporary canvas to apply filters
+                const tempCanvas = document.createElement('canvas');
+                tempCanvas.width = originalImage.width;
+                tempCanvas.height = originalImage.height;
+                const tempCtx = tempCanvas.getContext('2d');
+
+                // Draw original image
+                tempCtx.drawImage(originalImage, 0, 0);
+
+                // Apply filters
+                const brightness = parseInt(brightnessSlider.value) / 100;
+                const contrast = parseInt(contrastSlider.value) / 100;
+                const saturation = parseInt(saturationSlider.value) / 100;
+                const temperature = parseInt(temperatureSlider.value);
+                const blur = parseInt(blurSlider.value);
+                const grayscale = grayscaleCheckbox.checked;
+                const invert = invertCheckbox.checked;
+                const sepia = sepiaCheckbox.checked;
+
+                // Get image data
+                const imageData = tempCtx.getImageData(0, 0, tempCanvas.width, tempCanvas.height);
+                const data = imageData.data;
+
+                // Apply pixel manipulations
+                for (let i = 0; i < data.length; i += 4) {
+                    let r = data[i];
+                    let g = data[i + 1];
+                    let b = data[i + 2];
+
+                    // Apply brightness
+                    if (brightness !== 1) {
+                        r = 255 * (r / 255) ** (1 / brightness);
+                        g = 255 * (g / 255) ** (1 / brightness);
+                        b = 255 * (b / 255) ** (1 / brightness);
+                    }
+
+                    // Apply contrast
+                    if (contrast !== 1) {
+                        r = ((r / 255 - 0.5) * contrast + 0.5) * 255;
+                        g = ((g / 255 - 0.5) * contrast + 0.5) * 255;
+                        b = ((b / 255 - 0.5) * contrast + 0.5) * 255;
+                    }
+
+                    // Apply temperature (warm/cool)
+                    if (temperature !== 0) {
+                        if (temperature > 0) {
+                            // Warm (increase red, decrease blue)
+                            r += temperature * 2.55;
+                            b -= temperature * 2.55;
+                        } else {
+                            // Cool (decrease red, increase blue)
+                            r += temperature * 2.55;
+                            b -= temperature * 2.55;
+                        }
+                    }
+
+                    // Apply saturation
+                    if (saturation !== 1) {
+                        const gray = 0.2989 * r + 0.5870 * g + 0.1140 * b;
+                        r = gray + saturation * (r - gray);
+                        g = gray + saturation * (g - gray);
+                        b = gray + saturation * (b - gray);
+                    }
+
+                    // Apply grayscale
+                    if (grayscale) {
+                        const avg = 0.2989 * r + 0.5870 * g + 0.1140 * b;
+                        r = g = b = avg;
+                    }
+
+                    // Apply sepia
+                    if (sepia) {
+                        const tr = 0.393 * r + 0.769 * g + 0.189 * b;
+                        const tg = 0.349 * r + 0.686 * g + 0.168 * b;
+                        const tb = 0.272 * r + 0.534 * g + 0.131 * b;
+                        r = Math.min(255, tr);
+                        g = Math.min(255, tg);
+                        b = Math.min(255, tb);
+                    }
+
+                    // Apply invert
+                    if (invert) {
+                        r = 255 - r;
+                        g = 255 - g;
+                        b = 255 - b;
+                    }
+
+                    // Clamp values
+                    data[i] = Math.max(0, Math.min(255, r));
+                    data[i + 1] = Math.max(0, Math.min(255, g));
+                    data[i + 2] = Math.max(0, Math.min(255, b));
+                }
+
+                // Put modified data back
+                tempCtx.putImageData(imageData, 0, 0);
+
+                // Apply blur (using CSS filter as it's more efficient for large blurs)
+                if (blur > 0) {
+                    tempCanvas.style.filter = `blur(${blur}px)`;
+                } else {
+                    tempCanvas.style.filter = 'none';
+                }
+
+                // Create new image from temp canvas
+                const img = new Image();
+                img.onload = function() {
+                    currentImage = img;
+                    drawImage();
+                };
+                img.src = tempCanvas.toDataURL();
+
+                // Save to history if this wasn't a history navigation
+                if (historyIndex === history.length - 1) {
+                    saveHistory();
+                }
+            }
+
+            function saveHistory() {
+                // Only keep the last 20 states
+                if (history.length >= 20) {
+                    history.shift();
+                }
+
+                // Save current state
+                const state = {
+                    brightness: brightnessSlider.value,
+                    contrast: contrastSlider.value,
+                    saturation: saturationSlider.value,
+                    temperature: temperatureSlider.value,
+                    blur: blurSlider.value,
+                    vignette: vignetteSlider.value,
+                    grayscale: grayscaleCheckbox.checked,
+                    invert: invertCheckbox.checked,
+                    sepia: sepiaCheckbox.checked
+                };
+
+                history.push(state);
+                historyIndex = history.length - 1;
+
+                // Update undo/redo buttons
+                document.getElementById('undoBtn').disabled = historyIndex <= 0;
+                document.getElementById('redoBtn').disabled = historyIndex >= history.length - 1;
+            }
+
+            function undo() {
+                if (historyIndex <= 0) return;
+
+                historyIndex--;
+                applyHistoryState(history[historyIndex]);
+            }
+
+            function redo() {
+                if (historyIndex >= history.length - 1) return;
+
+                historyIndex++;
+                applyHistoryState(history[historyIndex]);
+            }
+
+            function applyHistoryState(state) {
+                brightnessSlider.value = state.brightness;
+                contrastSlider.value = state.contrast;
+                saturationSlider.value = state.saturation;
+                temperatureSlider.value = state.temperature;
+                blurSlider.value = state.blur;
+                vignetteSlider.value = state.vignette;
+                grayscaleCheckbox.checked = state.grayscale;
+                invertCheckbox.checked = state.invert;
+                sepiaCheckbox.checked = state.sepia;
+
+                updateImage();
+
+                // Update undo/redo buttons
+                document.getElementById('undoBtn').disabled = historyIndex <= 0;
+                document.getElementById('redoBtn').disabled = historyIndex >= history.length - 1;
+            }
+
+            function saveImage() {
+                if (!currentImage) return;
+
+                const link = document.createElement('a');
+                link.download = 'edited-image.png';
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+            }
+
+            function resetImage() {
+                if (!originalImage) return;
+
+                brightnessSlider.value = 100;
+                contrastSlider.value = 100;
+                saturationSlider.value = 100;
+                temperatureSlider.value = 0;
+                blurSlider.value = 0;
+                vignetteSlider.value = 0;
+                grayscaleCheckbox.checked = false;
+                invertCheckbox.checked = false;
+                sepiaCheckbox.checked = false;
+
+                // Reset preset filters
+                presetFilters.forEach(filter => filter.classList.remove('active'));
+
+                updateImage();
+                resetZoom();
+            }
+
+            function adjustZoom(amount) {
+                zoomLevel = Math.max(0.1, Math.min(5, zoomLevel + amount));
+                zoomValue.textContent = `${Math.round(zoomLevel * 100)}%`;
+                drawImage();
+            }
+
+            function resetZoom() {
+                zoomLevel = 1;
+                zoomValue.textContent = '100%';
+                drawImage();
+            }
+
+            function toggleTheme() {
+                document.body.classList.toggle('dark-mode');
+                // Save preference to localStorage
+                const isDark = document.body.classList.contains('dark-mode');
+                localStorage.setItem('darkMode', isDark);
+            }
+
+            function toggleSidebar() {
+                sidebar.classList.toggle('open');
+                overlay.style.display = sidebar.classList.contains('open') ? 'block' : 'none';
+            }
+
+            function applyPresetFilter(e) {
+                const filter = e.target.dataset.filter;
+
+                // Reset all filters first
+                resetImage();
+
+                // Apply preset filter
+                switch(filter) {
+                    case 'clarendon':
+                        brightnessSlider.value = 110;
+                        contrastSlider.value = 120;
+                        saturationSlider.value = 125;
+                        break;
+                    case 'gingham':
+                        brightnessSlider.value = 105;
+                        contrastSlider.value = 95;
+                        saturationSlider.value = 90;
+                        temperatureSlider.value = -10;
+                        break;
+                    case 'moon':
+                        brightnessSlider.value = 95;
+                        contrastSlider.value = 110;
+                        saturationSlider.value = 0;
+                        break;
+                    case 'lark':
+                        brightnessSlider.value = 115;
+                        contrastSlider.value = 90;
+                        saturationSlider.value = 130;
+                        temperatureSlider.value = 15;
+                        break;
+                    case 'reyes':
+                        brightnessSlider.value = 115;
+                        contrastSlider.value = 85;
+                        saturationSlider.value = 75;
+                        temperatureSlider.value = 20;
+                        sepiaCheckbox.checked = true;
+                        break;
+                }
+
+                // Mark active filter
+                presetFilters.forEach(f => f.classList.remove('active'));
+                e.target.classList.add('active');
+
+                updateImage();
+            }
+
+            function updatePresetFilters() {
+                // This would normally generate thumbnails of the filters
+                // For demo purposes, we'll just set background colors
+                const filters = document.querySelectorAll('.preset-filter:not([data-filter="none"])');
+                filters.forEach((filter, i) => {
+                    const hue = i * 60;
+                    filter.style.background = `linear-gradient(45deg, hsl(${hue}, 80%, 60%), hsl(${hue + 30}, 80%, 60%)`;
+                });
+            }
+
+            // Utility functions
+            function debounce(func, wait) {
+                let timeout;
+                return function() {
+                    const context = this, args = arguments;
+                    clearTimeout(timeout);
+                    timeout = setTimeout(() => func.apply(context, args), wait);
+                };
+            }
+
+            // Check for saved theme preference
+            if (localStorage.getItem('darkMode') === 'true') {
+                document.body.classList.add('dark-mode');
+            }
+        });
+    </script>
+</body>
+</html>
